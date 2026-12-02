@@ -278,8 +278,9 @@ function normLeg_(v) {
   return isNaN(n) ? s : String(n);
 }
 
+// Las fechas se leen en la zona horaria de la planilla, para que coincidan con lo que se ve.
 function fechaTxt_(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, 'GMT-3', 'dd/MM/yyyy');
+  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'dd/MM/yyyy');
   return String(v || '');
 }
 
