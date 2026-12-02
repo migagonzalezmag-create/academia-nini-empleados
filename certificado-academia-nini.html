@@ -179,14 +179,10 @@ body{
 .cert-sello .s2{font-size:14px;color:var(--red);letter-spacing:1px}
 .cert-sello .s3{font-size:7px;letter-spacing:1px;color:var(--gold3);text-transform:uppercase}
 
-/* Escala para mobile */
-@media(max-width:860px){
-  .cert-scale-wrap{
-    transform-origin:top center;
-    transform:scale(0.45);
-    height:262px;  /* 562 * 0.47 */
-  }
-}
+/* Escala: el certificado mide 794×562 y se achica para entrar en la pantalla (ver ajustarEscala) */
+body{overflow-x:hidden}
+.cert-scale-wrap{margin:0 auto;overflow:hidden}
+#certificado{transform-origin:top left}
 </style>
 </head>
 <body>
@@ -320,6 +316,28 @@ async function cargarCertificado(){
 }
 cargarCertificado();
 
+// ── Escala de la vista previa ─────────────────────────────────
+// Achica el certificado para que entre centrado en cualquier pantalla.
+// Para el PDF se quita la escala y se captura en tamaño real.
+function ajustarEscala(){
+  const wrap = document.getElementById('scale-wrap');
+  const cert = document.getElementById('certificado');
+  const disponible = wrap.parentElement.clientWidth
+    - parseFloat(getComputedStyle(wrap.parentElement).paddingLeft)
+    - parseFloat(getComputedStyle(wrap.parentElement).paddingRight);
+  const s = Math.min(1, disponible / 794);
+  cert.style.transform = 'scale(' + s + ')';
+  wrap.style.width  = (794 * s) + 'px';
+  wrap.style.height = (562 * s) + 'px';
+}
+function quitarEscala(){
+  const wrap = document.getElementById('scale-wrap');
+  document.getElementById('certificado').style.transform = 'none';
+  wrap.style.width = '794px'; wrap.style.height = '562px';
+}
+window.addEventListener('resize', ajustarEscala);
+ajustarEscala();
+
 // ── Descarga PDF ─────────────────────────────────────────────
 async function descargarPDF(){
   const btn = document.getElementById('dl-btn');
@@ -327,9 +345,7 @@ async function descargarPDF(){
   btn.classList.add('loading');
 
   // Temporalmente quitamos la escala para capturar en tamaño real
-  const wrap = document.getElementById('scale-wrap');
-  wrap.style.transform = 'none';
-  wrap.style.height    = 'auto';
+  quitarEscala();
 
   try {
     const canvas = await html2canvas(document.getElementById('certificado'), {
@@ -356,11 +372,7 @@ async function descargarPDF(){
     btn.classList.remove('loading');
     alert('Hubo un error al generar el PDF. Intentá de nuevo.');
   } finally {
-    // Restaurar escala mobile
-    if(window.innerWidth <= 860){
-      wrap.style.transform = 'scale(0.45)';
-      wrap.style.height    = '262px';
-    }
+    ajustarEscala();
   }
 }
 </script>
