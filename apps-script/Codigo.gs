@@ -279,8 +279,9 @@ function normLeg_(v) {
 }
 
 // Las fechas se leen en la zona horaria de la planilla, para que coincidan con lo que se ve.
+// La planilla de la Academia no tiene zona horaria cargada: en ese caso muestra las fechas en GMT.
 function fechaTxt_(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'dd/MM/yyyy');
+  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone() || 'GMT', 'dd/MM/yyyy');
   return String(v || '');
 }
 
