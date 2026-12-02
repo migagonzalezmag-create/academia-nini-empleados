@@ -2,7 +2,7 @@
 // Estrategia: red primero. Si no hay conexión, muestra la última versión guardada
 // de las páginas. Nunca guarda datos del servidor (login, progreso, notas):
 // los pedidos a script.google.com pasan directo, sin tocarlos.
-const CACHE = 'academia-v1';
+const CACHE = 'academia-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
