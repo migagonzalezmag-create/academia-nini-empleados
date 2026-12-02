@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0f1f">
+<link rel="apple-touch-icon" href="icons/academia-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academia Nini">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Academia Nini · Mi Aprendizaje</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -178,6 +185,13 @@ body{font-family:'Nunito',sans-serif;background:var(--navy);color:var(--txt);min
 
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
 ::-webkit-scrollbar{width:0}
+
+/* Instalar como app */
+.install-btn{display:none;width:100%;padding:13px;border-radius:12px;margin-top:12px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;
+  font-family:'Nunito',sans-serif;font-weight:800;font-size:15px;cursor:pointer}
+.install-ios{display:none;margin-top:12px;font-size:13px;color:var(--mid);line-height:1.5;
+  background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}
 </style>
 </head>
 <body>
@@ -198,6 +212,8 @@ body{font-family:'Nunito',sans-serif;background:var(--navy);color:var(--txt);min
       <input type="password" id="inp-dni" inputmode="numeric" placeholder="Ej: 30123456" onkeydown="if(event.key==='Enter')doLogin()">
     </div>
     <button class="login-btn" onclick="doLogin()">INGRESAR →</button>
+    <button class="install-btn" id="install-btn" onclick="instalarApp()">📲 Instalar la app en el celular</button>
+    <div class="install-ios" id="install-ios">📲 Para instalarla: tocá <b>Compartir</b> <span style="font-size:15px">⎋</span> y después <b>Agregar a inicio</b>.</div>
     <p class="login-hint">💡 Si no podés ingresar, verificá tu legajo y DNI con RRHH</p>
   </div>
 </div>
@@ -399,6 +415,30 @@ async function restaurarSesion(){
   }catch(e){ /* sin conexión: queda la pantalla de login */ }
 }
 restaurarSesion();
+
+// ── Instalar como app (PWA) ──
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+let pedidoInstalar = null;
+const yaInstalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  pedidoInstalar = e;
+  if(!yaInstalada) document.getElementById('install-btn').style.display = 'block';
+});
+async function instalarApp(){
+  if(!pedidoInstalar) return;
+  pedidoInstalar.prompt();
+  await pedidoInstalar.userChoice;
+  pedidoInstalar = null;
+  document.getElementById('install-btn').style.display = 'none';
+}
+window.addEventListener('appinstalled', () => { document.getElementById('install-btn').style.display = 'none'; });
+// iPhone no avisa que se puede instalar: se muestra cómo hacerlo a mano.
+if(!yaInstalada && /iphone|ipad|ipod/i.test(navigator.userAgent)){
+  document.getElementById('install-ios').style.display = 'block';
+}
 
 // Transforma lo que devuelve el backend al formato que usa la interfaz
 function armarEmpleado(emp, prog){
