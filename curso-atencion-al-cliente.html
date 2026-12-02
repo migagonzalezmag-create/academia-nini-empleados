@@ -371,15 +371,25 @@ h2.slide-h{font-family:'Bebas Neue',sans-serif;font-size:clamp(26px,5vw,40px);le
 <script>
 const API_URL="https://script.google.com/macros/s/AKfycbx8CZ9YRl2SEDITwkzJ0aCWm0ASdTFh7I1WsrmzY9-AciZnBUvGMudlqanN879Tu4ZD/exec";
 const ID_CURSO="C004";
-const params=new URLSearchParams(window.location.search);
-const LEGAJO=params.get('legajo')||null;
+// La sesión la guarda la Academia al ingresar (dura 6 horas).
+const SESION=(function(){try{const s=JSON.parse(localStorage.getItem('academia_sesion')||'null');return(s&&s.token&&(Date.now()-s.t)<6*60*60*1000)?s:null;}catch(e){return null;}})();
+const LEGAJO=SESION?SESION.legajo:null;
+let CERT_CODIGO=null;
 let notaGuardada=false;
 const caseState={};
 
 async function guardarEnPlataforma(nota,estado){
-  if(!LEGAJO||notaGuardada)return;
+  if(!SESION){const el=document.getElementById('cert-code');if(el)el.textContent='Ingresá a la Academia con tu legajo para obtener el certificado';return;}
+  if(notaGuardada)return;
   notaGuardada=true;
-  try{await fetch(API_URL,{method:'POST',body:JSON.stringify({accion:'guardarAvance',legajo:LEGAJO,idCurso:ID_CURSO,avance:100,nota:nota,estado:estado})});}catch(ex){}
+  try{
+    const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({accion:'guardarAvance',token:SESION.token,idCurso:ID_CURSO,nota:nota,estado:estado})});
+    const d=await r.json();
+    if(d&&d.certificado){
+      CERT_CODIGO=d.certificado;
+      const el=document.getElementById('cert-code');if(el)el.textContent=CERT_CODIGO;
+    }
+  }catch(ex){}
 }
 
 const slides=document.querySelectorAll('.slide');
@@ -448,12 +458,12 @@ function corregir(){
     ?'Respondiste '+score+' de 5 correctas. Ahora sabés cómo convertir un problema en una oportunidad para fidelizar al cliente.'
     :'Respondiste '+score+' de 5. Necesitás 3 para aprobar. Repasá el material y volvé a intentarlo.';
   document.getElementById('cert-box').style.display=pass?'block':'none';
-  if(pass)document.getElementById('cert-code').textContent='NINI-2026-'+(LEGAJO||String(Math.floor(Math.random()*90000)+10000))+'-C004';
+  if(pass)document.getElementById('cert-code').textContent='Generando…';
   guardarEnPlataforma(parseFloat(nota),pass?'Aprobado':'No Aprobado');
   if(pass){
     const dlBtn=document.getElementById('cert-dl-btn');
     if(dlBtn){
-      dlBtn.onclick=function(){
+      dlBtn.onclick=function(){if(!CERT_CODIGO){this.textContent='Generando tu certificado… tocá de nuevo en unos segundos';return;}window.open('certificado-academia-nini.html?codigo='+encodeURIComponent(CERT_CODIGO),'_blank');return;
         const leg=LEGAJO||'00000';
         const cod='NINI-2026-'+leg+'-C004';
         const url='certificado-academia-nini.html'

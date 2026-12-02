@@ -274,31 +274,51 @@ body{
 </button>
 
 <script>
-// ── Recibe parámetros de la URL ──────────────────────────────
-// ?nombre=María+González&legajo=00847&curso=Atención+al+Cliente&nota=9.5&codigo=NINI-2026-00847-C001
-const p = new URLSearchParams(window.location.search);
-
-function fmt(key, fallback){ return decodeURIComponent(p.get(key) || fallback); }
-
-const nombre = fmt('nombre','María González');
-const legajo = fmt('legajo','00847');
-const curso  = fmt('curso','Atención al Cliente');
-const nota   = fmt('nota','—');
-const codigo = fmt('codigo','NINI-2026-00847-C001');
-
-// Fecha: usar la que viene por parámetro o la de hoy
-const hoy = new Date();
+// ── El certificado se arma con los datos de la planilla ───────
+// La URL trae solo el código (?codigo=NINI-2026-...). La página le pregunta
+// al servidor si ese código existe y muestra lo que está registrado.
+// Así nadie puede armar un certificado cambiando la URL, y cualquiera
+// puede comprobar que un certificado es auténtico.
+const API_URL = "https://script.google.com/macros/s/AKfycbx8CZ9YRl2SEDITwkzJ0aCWm0ASdTFh7I1WsrmzY9-AciZnBUvGMudlqanN879Tu4ZD/exec";
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const fechaParam = fmt('fecha','');
-const fechaStr = fechaParam || `${hoy.getDate()} de ${MESES[hoy.getMonth()]} de ${hoy.getFullYear()}`;
+let curso = 'Curso', legajo = '';
 
-// Llenar datos
-document.getElementById('cert-nombre').textContent = nombre;
-document.getElementById('cert-legajo').textContent = 'Legajo #' + legajo;
-document.getElementById('cert-curso').textContent  = curso;
-document.getElementById('cert-fecha').textContent  = fechaStr;
-document.getElementById('cert-codigo').textContent = codigo;
-document.getElementById('cert-nota').textContent   = nota !== '—' ? 'Nota: ' + nota + '/10' : '';
+function fechaLinda(f){
+  const m = String(f||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? `${parseInt(m[1])} de ${MESES[parseInt(m[2])-1]} de ${m[3]}` : String(f||'');
+}
+
+function certNoValido(msg){
+  document.getElementById('certificado').style.visibility = 'hidden';
+  const btn = document.getElementById('dl-btn');
+  btn.disabled = true;
+  btn.textContent = '⚠️ ' + msg;
+}
+
+async function cargarCertificado(){
+  const codigo = new URLSearchParams(window.location.search).get('codigo') || '';
+  document.getElementById('certificado').style.visibility = 'hidden';
+  const btn = document.getElementById('dl-btn');
+  btn.disabled = true; btn.textContent = '⏳ Verificando certificado...';
+  if(!codigo){ certNoValido('Falta el código del certificado'); return; }
+  try{
+    const r = await fetch(`${API_URL}?accion=verificar&codigo=${encodeURIComponent(codigo)}`);
+    const d = await r.json();
+    if(!d.ok){ certNoValido('Certificado no válido o inexistente'); return; }
+    curso = d.curso || 'Curso'; legajo = d.legajo || '';
+    document.getElementById('cert-nombre').textContent = d.nombre || '';
+    document.getElementById('cert-legajo').textContent = 'Legajo #' + legajo;
+    document.getElementById('cert-curso').textContent  = curso;
+    document.getElementById('cert-fecha').textContent  = fechaLinda(d.fecha);
+    document.getElementById('cert-codigo').textContent = d.codigo;
+    document.getElementById('cert-nota').textContent   = (d.nota !== '' && d.nota != null) ? 'Nota: ' + d.nota + '/10' : '';
+    document.getElementById('certificado').style.visibility = 'visible';
+    btn.disabled = false; btn.textContent = '⬇️ Descargar mi certificado en PDF';
+  }catch(e){
+    certNoValido('No se pudo conectar. Revisá tu internet y recargá la página');
+  }
+}
+cargarCertificado();
 
 // ── Descarga PDF ─────────────────────────────────────────────
 async function descargarPDF(){

@@ -320,6 +320,35 @@ function fechaLinda(f){
 
 let current = null;
 
+// ── SESIÓN ──
+// El login viaja por POST y el servidor devuelve una sesión de 6 horas.
+// La sesión se guarda en este dispositivo para que los cursos la usen
+// y para no tener que volver a ingresar al volver de un curso.
+const SESION_KEY = 'academia_sesion';
+function leerSesion(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SESION_KEY) || 'null');
+    return (s && s.token && (Date.now() - s.t) < 6*60*60*1000) ? s : null;
+  }catch(e){ return null; }
+}
+function guardarSesion(token, emp){
+  try{ localStorage.setItem(SESION_KEY, JSON.stringify({ token, legajo:emp.legajo, nombre:emp.nombre, sector:emp.sector, sucursal:emp.sucursal, t:Date.now() })); }catch(e){}
+}
+function borrarSesion(){ try{ localStorage.removeItem(SESION_KEY); }catch(e){} }
+
+async function api(body){
+  const res = await fetch(API_URL, { method:'POST', body: JSON.stringify(body) });
+  return res.json();
+}
+
+function mostrarApp(){
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('tabbar').style.display='flex';
+  renderApp();
+  window.scrollTo(0,0);
+}
+
 // ── LOGIN contra el backend ──
 async function doLogin(){
   const leg = (document.getElementById('inp-legajo').value||'').trim();
@@ -338,27 +367,18 @@ async function doLogin(){
   btn.textContent = 'INGRESANDO…'; btn.style.opacity = '.7';
 
   try {
-    const res  = await fetch(`${API_URL}?accion=login&legajo=${encodeURIComponent(leg)}&dni=${encodeURIComponent(dni)}`);
-    const data = await res.json();
-
+    const data = await api({ accion:'login', legajo:leg, dni:dni });
     if(!data.ok){
       err.textContent = '❌ ' + (data.error || 'Legajo o DNI incorrectos');
       err.style.display='block';
-      btn.textContent = txtOrig; btn.style.opacity = '1';
       return;
     }
+    guardarSesion(data.token, data.empleado);
+    document.getElementById('inp-dni').value='';
 
-    // Trae el progreso del empleado
-    const res2 = await fetch(`${API_URL}?accion=miProgreso&legajo=${encodeURIComponent(data.empleado.legajo)}`);
-    const prog = await res2.json();
-
+    const prog = await api({ accion:'miProgreso', token:data.token });
     current = armarEmpleado(data.empleado, prog);
-
-    document.getElementById('login').style.display='none';
-    document.getElementById('app').style.display='block';
-    document.getElementById('tabbar').style.display='flex';
-    renderApp();
-    window.scrollTo(0,0);
+    mostrarApp();
   } catch(ex){
     err.textContent = '❌ No se pudo conectar. Revisá tu internet e intentá de nuevo.';
     err.style.display='block';
@@ -366,6 +386,19 @@ async function doLogin(){
     btn.textContent = txtOrig; btn.style.opacity = '1';
   }
 }
+
+// Si ya hay una sesión vigente en este dispositivo, entra directo.
+async function restaurarSesion(){
+  const s = leerSesion();
+  if(!s) return;
+  try{
+    const prog = await api({ accion:'miProgreso', token:s.token });
+    if(!prog.ok){ borrarSesion(); return; }
+    current = armarEmpleado({ legajo:s.legajo, nombre:s.nombre, sector:s.sector, sucursal:s.sucursal }, prog);
+    mostrarApp();
+  }catch(e){ /* sin conexión: queda la pantalla de login */ }
+}
+restaurarSesion();
 
 // Transforma lo que devuelve el backend al formato que usa la interfaz
 function armarEmpleado(emp, prog){
@@ -415,6 +448,9 @@ function calcProx(n){
 }
 
 function doLogout(){
+  const s = leerSesion();
+  if(s) api({ accion:'logout', token:s.token }).catch(()=>{});
+  borrarSesion();
   current=null;
   document.getElementById('app').style.display='none';
   document.getElementById('tabbar').style.display='none';
@@ -521,25 +557,16 @@ const CURSOS_DISPONIBLES = {
 };
 
 function abrirCertificado(btn){
-  const curso  = btn.getAttribute('data-curso')  || '';
   const codigo = btn.getAttribute('data-codigo') || '';
-  const fecha  = btn.getAttribute('data-fecha')  || '';
-  const nombre = (current && current.nombre) ? current.nombre : 'Colaborador';
-  const legajo = (current && current.legajo) ? current.legajo : '00000';
-  const url = 'certificado-academia-nini.html'
-    + '?nombre=' + encodeURIComponent(nombre)
-    + '&legajo=' + encodeURIComponent(legajo)
-    + '&curso='  + encodeURIComponent(curso)
-    + '&codigo=' + encodeURIComponent(codigo)
-    + '&fecha='  + encodeURIComponent(fecha);
-  window.open(url, '_blank');
+  if(!codigo) return;
+  window.open('certificado-academia-nini.html?codigo=' + encodeURIComponent(codigo), '_blank');
 }
 
 function openCurso(nombre){
   const curso = CURSOS_DISPONIBLES[nombre];
   if(curso && current && current.legajo){
-    // Abre el curso real pasándole el legajo del empleado logueado
-    window.location.href = curso.archivo + '?legajo=' + encodeURIComponent(current.legajo);
+    // Abre el curso real. El curso toma la sesión guardada en este dispositivo.
+    window.location.href = curso.archivo;
     return;
   }
   if(curso){
