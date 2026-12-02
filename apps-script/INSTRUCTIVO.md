@@ -28,7 +28,7 @@ Cómo activar la Academia Nini segura. Última actualización: 02/12/2026.
 3. Guardá con Ctrl+S.
 4. Arriba, elegí la función **probarAcademia** y tocá ▶ **Ejecutar**. Google va a pedir permiso para leer la planilla Academia Nini: **Revisar permisos → tu cuenta → Permitir**.
 5. **Implementar → Gestionar implementaciones →** lápiz ✏️ en la implementación del panel (`...6sKeQF4vGg/exec`) **→ Nueva versión → Implementar**.
-6. En GitHub, subí el `index.html` nuevo al repo **hr-panel**.
+6. Avisale a Claude: pasa a `main` la rama `academia-segura` del repo **hr-panel**.
 
 ### 2. Academia: backend
 1. Abrí la planilla **Academia Nini** → **Extensiones → Apps Script** (proyecto "Academia Nini").
@@ -38,12 +38,7 @@ Cómo activar la Academia Nini segura. Última actualización: 02/12/2026.
 5. Dejá **Ejecutar como: Yo** y **Quién tiene acceso: Cualquier usuario**. La protección ahora la dan el login y las reglas del código.
 
 ### 3. Academia: páginas (enseguida después del paso 2)
-En GitHub, subí al repo **academia-nini-empleados** estos archivos, reemplazando los anteriores:
-- `index.html`
-- `certificado-academia-nini.html`
-- los 6 `curso-*.html`
-- la carpeta `apps-script` (queda como respaldo del código)
-
+Avisale a Claude: pasa a `main` la rama `seguridad` de este repo, que es lo que se ve en GitHub Pages.
 Entre el paso 2 y el 3, la Academia no deja ingresar. Por eso conviene hacerlos seguidos.
 
 ### 4. Cerrar las puertas viejas
