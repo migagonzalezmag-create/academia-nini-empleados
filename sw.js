@@ -18,6 +18,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;   // solo páginas propias
+  if (url.pathname.endsWith('.mp4')) return;   // los videos se piden por partes: no se guardan, van directo
 
   event.respondWith(
     fetch(req)
